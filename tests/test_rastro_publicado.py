@@ -6,7 +6,6 @@ import unittest
 from pathlib import Path
 
 from rastro import paginas as pg
-from rastro.contas import cpf_valido
 
 RAIZ = Path(__file__).resolve().parent.parent
 SITE = RAIZ / "site"
@@ -21,15 +20,9 @@ SCRIPTS_PERMITIDOS = {"/medicao.js",  # moldura de medição do site (consentime
                       "/hud/topo-pessoas.js"}  # "pessoas no site agora" do cabeçalho: só presença (id aleatório), não lê a página
 
 
-def cpfs(texto):
-    return [m.group() for m in pg.RE_CPF_CANDIDATO.finditer(texto) if cpf_valido(re.sub(r"\D", "", m.group()))]
-
-
 def problemas(texto):
     """CPF válido ou termo proibido: o que derruba o lote."""
-    out = [f"CPF {c[:3]}…" for c in cpfs(texto)]
-    m = pg.termo_proibido(texto)
-    return out + ([f"termo {m.group()!r}"] if m else [])
+    return pg.achados(texto)  # mesma lógica da produção (varrer): SVG, id de MEI e PERMITIDOS
 
 
 def scripts_fora(html):

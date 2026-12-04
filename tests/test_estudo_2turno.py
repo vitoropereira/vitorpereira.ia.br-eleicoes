@@ -35,7 +35,7 @@ class Pagina(unittest.TestCase):
     html = B.pagina_estudo2t("<style></style>", EST)
 
     def test_secoes(self):
-        for h in ["A conta que fecha", "Onde a diferença mudou", "Onde houve mais branco e nulo, Lula cresceu mais",
+        for h in ["A conta que fecha", "Onde a diferença mudou", "Onde houve mais branco e nulo, Lula (PT) cresceu mais",
                   "Abstenção, brancos e nulos desde 2002", "Votos depois das 17h",
                   "10 milhões de votos em 3 semanas: o volume é comum, a virada não"]:
             self.assertIn(f"<h2>{h}</h2>", self.html)

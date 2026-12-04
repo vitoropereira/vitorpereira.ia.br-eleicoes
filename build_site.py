@@ -1047,6 +1047,12 @@ ESTUDO2T_CSS = """<style id="estudo2t">
 </style>"""
 
 
+def sg_rot(nome, ano):
+    """' (PT)' etc. para os rótulos do gráfico: nome de candidato sempre com a sigla (issue #69/#74)."""
+    sg = {"Lula": "PT", "Flávio": "PL"}.get(nome) or ({2018: "PSL, hoje PL", 2022: "PL"}.get(ano) if nome == "Bolsonaro" else None)
+    return f" ({sg})" if sg else ""
+
+
 def pagina_estudo2t(style, e):
     """/estudo-2-turno/: HTML estático (sem JS). `e` = analise/estudo2t/estudo.json; `style` = CSS do relatório."""
     f = e["fatos"]; t1, t2 = f["t1"], f["t2"]; b = f["bolo"]; g = e["gerado_com"]
@@ -1075,14 +1081,14 @@ def pagina_estudo2t(style, e):
     fl26["vant"] = t1["F"] - t1["L"]
     grandes = sorted([(x["ganho1"], x["primeiro"], x["ano"]) for x in fins if x["ano"] < 2026] +
                      [(x["ganho2"], x["segundo"], x["ano"]) for x in fins if x["ano"] < 2026], reverse=True)
-    ganhos_maiores = ", ".join(f"{n} em {a} (+{fmt(g / 1e6, 1)} mi)" for g, n, a in grandes if g > f["ganho"]["L"]) + f"; Lula em 2026 ganhou +{fmt(f['ganho']['L'] / 1e6, 1)} mi"
+    ganhos_maiores = ", ".join(f"{n} em {a} (+{fmt(g / 1e6, 1)} mi)" for g, n, a in grandes if g > f["ganho"]["L"]) + f"; Lula (PT) em 2026 ganhou +{fmt(f['ganho']['L'] / 1e6, 1)} mi"
     n_eleicoes = len(fins)
     n_padrao = sum(1 for x in fins if x["fatia2"] > x["fatia1"])
     sinal_mi = lambda v: ("+" if v >= 0 else "−") + fmt(abs(v) / 1e6, 1) + " mi"
     linhas_fin = "".join(
-        f"<tr{' style=\"font-weight:700\"' if x['ano'] == 2026 else ''}><td>{x['ano']}</td><td>{x['primeiro']}</td>"
-        f"<td>{sinal_mi(x['ganho1'])} ({fmt(x['fatia1'], 0)}%)</td><td>{x['segundo']}</td><td>{sinal_mi(x['ganho2'])} ({sinal(x['fatia2']) if x['fatia2'] < 0 else fmt(x['fatia2'], 0)}%)</td>"
-        f"<td>{x['venceu']}</td></tr>" for x in fins)
+        f"<tr{' style=\"font-weight:700\"' if x['ano'] == 2026 else ''}><td>{x['ano']}</td><td>{x['primeiro']}{sg_rot(x['primeiro'], x['ano'])}</td>"
+        f"<td>{sinal_mi(x['ganho1'])} ({fmt(x['fatia1'], 0)}%)</td><td>{x['segundo']}{sg_rot(x['segundo'], x['ano'])}</td><td>{sinal_mi(x['ganho2'])} ({sinal(x['fatia2']) if x['fatia2'] < 0 else fmt(x['fatia2'], 0)}%)</td>"
+        f"<td>{x['venceu']}{sg_rot(x['venceu'], x['ano'])}</td></tr>" for x in fins)
     GW, gh, gl = 760, 30, 92
     gy = lambda i: 10 + i * (gh + 10)
     barras_fin = ""
@@ -1094,8 +1100,8 @@ def pagina_estudo2t(style, e):
         barras_fin += (f'<text x="{gl - 8}" y="{gy(i) + gh / 2 + 4:.0f}" text-anchor="end" font-size="12" fill="var(--ink)">{x["ano"]}</text>'
                        f'<rect x="{gl}" y="{gy(i)}" width="{w1:.1f}" height="{gh}" fill="var(--muted)" opacity=".55"{destaque} />'
                        f'<rect x="{gl + w1:.1f}" y="{gy(i)}" width="{(GW - gl - 10) - w1:.1f}" height="{gh}" fill="var(--ink2)"{destaque} />'
-                       f'<text x="{gl + 8}" y="{gy(i) + gh / 2 + 4:.0f}" font-size="11.5" fill="var(--ink)">{x["primeiro"]} {fmt(x["fatia1"], 0)}%</text>'
-                       f'<text x="{GW - 18}" y="{gy(i) + gh / 2 + 4:.0f}" text-anchor="end" font-size="11.5" fill="{'var(--bg)' if a2 > 8 else 'var(--ink)'}" font-weight="700">{x["segundo"]} {sinal(x["fatia2"]) if x["fatia2"] < 0 else fmt(x["fatia2"], 0)}%</text>')
+                       f'<text x="{gl + 8}" y="{gy(i) + gh / 2 + 4:.0f}" font-size="11.5" fill="var(--ink)">{x["primeiro"]}{sg_rot(x["primeiro"], x["ano"])} {fmt(x["fatia1"], 0)}%</text>'
+                       f'<text x="{GW - 18}" y="{gy(i) + gh / 2 + 4:.0f}" text-anchor="end" font-size="11.5" fill="{'var(--bg)' if a2 > 8 else 'var(--ink)'}" font-weight="700">{x["segundo"]}{sg_rot(x["segundo"], x["ano"])} {sinal(x["fatia2"]) if x["fatia2"] < 0 else fmt(x["fatia2"], 0)}%</text>')
     GH = gy(len(fins)) + 4
     grafico_fin = (f'<figure style="margin:16px 0"><div class="rol"><svg viewBox="0 0 {GW} {GH}" style="min-width:560px;width:100%" role="img" '
                    f'aria-label="Fatia dos votos novos do 2º turno por eleição: o 2º colocado do 1º turno levou a maior parte em {n_padrao} de {n_eleicoes}">{barras_fin}</svg></div>'
@@ -1123,7 +1129,7 @@ def pagina_estudo2t(style, e):
                   f'aria-label="Crescimento de Lula e de Flávio por faixa de brancos e nulos no 1º turno: Lula vai de {fmt(fx[0]["lula"], 1)} a {fmt(fx[-1]["lula"], 1)} votos a cada 100 eleitores; Flávio, de {fmt(fx[0]["flavio"], 1)} a {fmt(fx[-1]["flavio"], 1)}.">'
                   f'{grades}{barras}<text x="{(L + W) / 2:.0f}" y="{H - 6}" text-anchor="middle" font-size="11" fill="var(--muted)">brancos e nulos no 1º turno (média de cada grupo, % de quem compareceu)</text></svg></div>'
                   f'<figcaption class="nota"><span style="color:var(--lula)">■</span> Lula · <span style="color:var(--flavio)">■</span> Flávio: votos ganhos do 1º para o 2º turno a cada 100 eleitores. Cada grupo tem cerca de 1/10 do eleitorado.</figcaption></figure>')
-    texto_bn = (f"No grupo com menos brancos e nulos ({fmt(fx[0]['bn'], 1)}%), Lula ganhou {fmt(fx[0]['lula'], 1)} votos a cada 100 eleitores e Flávio {fmt(fx[0]['flavio'], 1)}. "
+    texto_bn = (f"No grupo com menos brancos e nulos ({fmt(fx[0]['bn'], 1)}%), Lula (PT) ganhou {fmt(fx[0]['lula'], 1)} votos a cada 100 eleitores e Flávio (PL) {fmt(fx[0]['flavio'], 1)}. "
                 f"No grupo com mais ({fmt(fx[-1]['bn'], 1)}%), Lula ganhou {fmt(fx[-1]['lula'], 1)} e Flávio {fmt(fx[-1]['flavio'], 1)}. "
                 f"Nesse mesmo grupo, brancos e nulos caíram {fmt(fx[-1]['bn_queda'], 1)} a cada 100 eleitores e o comparecimento mudou {fmt(fx[-1]['comparecimento'], 1)}.")
     serie = e["serie"]
@@ -1136,7 +1142,7 @@ def pagina_estudo2t(style, e):
                          f"<td>{sinal(s['bn'] - p['bn'], 1)}</td></tr>")
     pst = fmt(g["pst2"] or 0, 2)
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>x</title>{style}{ESTUDO2T_CSS}</head><body><main class="e2">
-<header><p class="kicker">Eleições 2026 · 2º turno · estudo</p><h1>Como Lula virou {mi(f['virada'])} de votos entre o 1º e o 2º turno</h1>
+<header><p class="kicker">Eleições 2026 · 2º turno · estudo</p><h1>Como Lula (PT) virou {mi(f['virada'])} de votos entre o 1º e o 2º turno</h1>
 <p>No 1º turno, Flávio Bolsonaro (PL) terminou {mi(-f['saldo1'])} de votos à frente de Lula (PT). No 2º, Lula terminou {mi(f['saldo2'])} à frente. Este estudo mostra, com os números do TSE, de onde veio essa diferença.</p></header>
 <div class="e2-num"><div><small>Lula ganhou</small><b>{sinal(f['ganho']['L'])}</b><small>votos do 1º para o 2º turno</small></div>
 <div><small>Flávio ganhou</small><b>{sinal(f['ganho']['F'])}</b><small>votos do 1º para o 2º turno</small></div>
@@ -1146,28 +1152,28 @@ def pagina_estudo2t(style, e):
 
 <section><h2>10 milhões de votos em 3 semanas: o volume é comum, a virada não</h2>
 <p>Ganhar mais de 10 milhões de votos entre os turnos já aconteceu muitas vezes: {ganhos_maiores}. O que é inédito em 2026 é outra coisa: <b>foi a primeira vez que quem ficou em 2º no 1º turno virou e venceu</b>.</p>
-<p>E a divisão dos votos novos segue um padrão de 37 anos: <b>quem lidera o 1º turno fica com a menor parte</b>. Em {n_padrao} das {n_eleicoes} eleições, o 2º colocado levou a maior fatia, e essa fatia vem crescendo. Os {fmt(fl26['fatia1'], 0)}% de Flávio são o padrão de um 1º colocado: em 2022, Lula liderava o 1º turno e ficou com {fmt(fl22['fatia1'], 0)}%. A diferença é que em 2022 a vantagem de Lula no 1º turno ({mi(fl22['vant'])}) aguentou os {fmt(fl22['fatia2'], 0)}% de Bolsonaro; em 2026 a de Flávio ({mi(fl26['vant'])}) não aguentou os {fmt(fl26['fatia2'], 0)}% de Lula.</p>
+<p>E a divisão dos votos novos segue um padrão de 37 anos: <b>quem lidera o 1º turno fica com a menor parte</b>. Em {n_padrao} das {n_eleicoes} eleições, o 2º colocado levou a maior fatia, e essa fatia vem crescendo. Os {fmt(fl26['fatia1'], 0)}% de Flávio são o padrão de um 1º colocado: em 2022, Lula (PT) liderava o 1º turno e ficou com {fmt(fl22['fatia1'], 0)}%. A diferença é que em 2022 a vantagem de Lula no 1º turno ({mi(fl22['vant'])}) aguentou os {fmt(fl22['fatia2'], 0)}% de Bolsonaro (PL); em 2026 a de Flávio ({mi(fl26['vant'])}) não aguentou os {fmt(fl26['fatia2'], 0)}% de Lula (PT).</p>
 {grafico_fin}
 <div class="rol"><table><tr><th>Ano</th><th>1º colocado no 1º turno</th><th>Ganhou no 2º</th><th>2º colocado no 1º turno</th><th>Ganhou no 2º</th><th>Venceu</th></tr>{linhas_fin}</table></div>
 <p class="nota">Votos novos = o que os dois finalistas somaram a mais no 2º turno. Fontes: 1989 a 2022, tabelas de resultados da Wikipédia em português e em inglês (que citam o TSE), conferidas nas duas; 2026, TSE. Por que o 2º colocado cresce mais é interpretação, não dado: quem lidera já reuniu os eleitores que gostam dele, e quem sobra tende a rejeitá-lo mais.</p></section>
 
 <section><h2>A conta que fecha</h2>
-<p>Lula e Flávio somaram juntos {mi(b['total'])} de votos a mais no 2º turno. Pelas contagens do TSE, esses votos só podem ter vindo de três lugares: os {mi(b['outros'])} que votaram em outros candidatos no 1º turno, os {mi(b['bn'])} de brancos e nulos a menos e os {mi(b['comparecimento'])} de pessoas a mais que foram votar. <b>Lula ficou com {fmt(pL, 0)}% desses votos novos; Flávio, com {fmt(100 - pL, 0)}%.</b></p>
+<p>Lula (PT) e Flávio (PL) somaram juntos {mi(b['total'])} de votos a mais no 2º turno. Pelas contagens do TSE, esses votos só podem ter vindo de três lugares: os {mi(b['outros'])} que votaram em outros candidatos no 1º turno, os {mi(b['bn'])} de brancos e nulos a menos e os {mi(b['comparecimento'])} de pessoas a mais que foram votar. <b>Lula (PT) ficou com {fmt(pL, 0)}% desses votos novos; Flávio (PL), com {fmt(100 - pL, 0)}%.</b></p>
 <div class="e2-bolo" role="img" aria-label="Lula ficou com {fmt(pL, 0)}% dos votos novos e Flávio com {fmt(100 - pL, 0)}%"><i style="width:{pL}%;background:var(--lula)"></i><i style="width:{100 - pL}%;background:var(--flavio)"></i></div>
 <div class="rol"><table><tr><th>Brasil</th><th>1º turno</th><th>2º turno</th><th>Variação</th></tr>{linhas_fato}</table></div>
 <p class="nota">Fonte: TSE. 2º turno com {pst}% das seções apuradas ({g['hora2']} de 25/10). Inclui o exterior.</p></section>
 
 <section><h2>Onde a diferença mudou</h2>
-<p>{'Lula ganhou terreno em todos os estados.' if todas else 'Lula ganhou terreno na maioria dos estados.'}{' Virou em ' + ', '.join(viradas) + '.' if viradas else ''} A coluna "virada" mostra quanto o saldo de Lula sobre Flávio melhorou em votos; estados com saldo negativo são os que Flávio venceu.</p>
-<div class="rol"><table><tr><th>Região</th><th>Lula ganhou</th><th>Flávio ganhou</th><th>Virada</th><th>Foram votar a mais</th></tr>{linhas_reg}</table></div>
-<div class="rol"><table><tr><th>UF</th><th>Saldo Lula − Flávio, 1º</th><th>Saldo, 2º</th><th>Virada</th><th>Lula (% válidos)</th><th>Foram votar a mais</th></tr>{ufs}</table></div></section>
+<p>{'Lula (PT) ganhou terreno em todos os estados.' if todas else 'Lula (PT) ganhou terreno na maioria dos estados.'}{' Virou em ' + ', '.join(viradas) + '.' if viradas else ''} A coluna "virada" mostra quanto o saldo de Lula (PT) sobre Flávio (PL) melhorou em votos; estados com saldo negativo são os que Flávio venceu.</p>
+<div class="rol"><table><tr><th>Região</th><th>Lula (PT) ganhou</th><th>Flávio (PL) ganhou</th><th>Virada</th><th>Foram votar a mais</th></tr>{linhas_reg}</table></div>
+<div class="rol"><table><tr><th>UF</th><th>Saldo Lula (PT) − Flávio (PL), 1º</th><th>Saldo, 2º</th><th>Virada</th><th>Lula (% válidos)</th><th>Foram votar a mais</th></tr>{ufs}</table></div></section>
 
-<section><h2>Onde houve mais branco e nulo, Lula cresceu mais</h2>
-<p>Separamos os {fmt(g['municipios'], 0)} municípios em 10 grupos com o mesmo número de eleitores, do que teve menos votos brancos e nulos no 1º turno ao que teve mais. Em cada grupo, as barras mostram quantos votos Lula e Flávio ganharam do 1º para o 2º turno a cada 100 eleitores.</p>
+<section><h2>Onde houve mais branco e nulo, Lula (PT) cresceu mais</h2>
+<p>Separamos os {fmt(g['municipios'], 0)} municípios em 10 grupos com o mesmo número de eleitores, do que teve menos votos brancos e nulos no 1º turno ao que teve mais. Em cada grupo, as barras mostram quantos votos Lula (PT) e Flávio (PL) ganharam do 1º para o 2º turno a cada 100 eleitores.</p>
 {grafico_bn}
 <p>{texto_bn}</p>
-<p class="nota"><b>O que isso mostra e o que não mostra.</b> É um padrão das contagens do TSE: nos municípios com mais branco e nulo no 1º turno, Lula cresceu mais. Não prova que foram os mesmos eleitores: o voto é secreto, e nesses municípios também podem ter mudado outras coisas (quem foi votar, por exemplo). Só com os resultados por município, o número de brancos e nulos do 1º turno que votaram em Lula pode estar em qualquer ponto entre 0 e {mi(tr['Branco ou nulo']['Lula']['limites'][1])}.</p>
-<details><summary>Por que não mostramos "para onde foi cada eleitor"</summary><p class="nota">Um modelo estatístico (inferência ecológica, analise/inferencia.py, o mesmo da Análise do 1º turno) estima essa tabela a partir dos municípios. Ele chegou a {fmt(tr['Branco ou nulo']['Lula']['pct'], 0)}% dos brancos e nulos do 1º turno votando em Lula, mas a resposta muda conforme o jeito de agrupar os eleitores (juntando brancos e nulos com os outros candidatos, a divisão muda bastante) e os limites matemáticos vão de 0 ao total. Por isso a estimativa fica só nos dados (analise/estudo2t/estudo.json), não como resultado.</p></details></section>
+<p class="nota"><b>O que isso mostra e o que não mostra.</b> É um padrão das contagens do TSE: nos municípios com mais branco e nulo no 1º turno, Lula (PT) cresceu mais. Não prova que foram os mesmos eleitores: o voto é secreto, e nesses municípios também podem ter mudado outras coisas (quem foi votar, por exemplo). Só com os resultados por município, o número de brancos e nulos do 1º turno que votaram em Lula pode estar em qualquer ponto entre 0 e {mi(tr['Branco ou nulo']['Lula']['limites'][1])}.</p>
+<details><summary>Por que não mostramos "para onde foi cada eleitor"</summary><p class="nota">Um modelo estatístico (inferência ecológica, analise/inferencia.py, o mesmo da Análise do 1º turno) estima essa tabela a partir dos municípios. Ele chegou a {fmt(tr['Branco ou nulo']['Lula']['pct'], 0)}% dos brancos e nulos do 1º turno votando em Lula (PT), mas a resposta muda conforme o jeito de agrupar os eleitores (juntando brancos e nulos com os outros candidatos, a divisão muda bastante) e os limites matemáticos vão de 0 ao total. Por isso a estimativa fica só nos dados (analise/estudo2t/estudo.json), não como resultado.</p></details></section>
 
 <section><h2>Abstenção, brancos e nulos desde 2002</h2>
 <p>De 2002 a 2018, o 2º turno sempre teve mais abstenção que o 1º. Em 2026, foi o contrário, e com a maior queda da série: mais gente foi votar no 2º turno. Brancos e nulos também caíram, para o menor nível desde 2002.</p>
@@ -1228,7 +1234,7 @@ def home_turno2(style):
                 ("1ª vez", "que quem ficou em 2º no 1º turno virou e venceu")]
         card_estudo = (f'<div class="porta" style="margin:16px 0 22px;border-color:var(--ink2)"><h2>{NAV.ESTUDO_2T}: de onde vieram os votos</h2>'
                        f'<div class="e2-num" style="margin:10px 0">' + "".join(f'<div><b>{v}</b><small>{d}</small></div>' for v, d in nums) + '</div>'
-                       f'<p>Os 10 milhões de votos que Lula ganhou entre os turnos, explicados com os números do TSE e comparados com todas as eleições desde 1989.</p>'
+                       f'<p>Os 10 milhões de votos que Lula (PT) ganhou entre os turnos, explicados com os números do TSE e comparados com todas as eleições desde 1989.</p>'
                        f'<a class="ir" href="/estudo-2-turno/">Ver o estudo →</a></div>')
     return f"""<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>x</title>{style}{HOME_CSS}{ESTUDO2T_CSS if card_estudo else ""}</head><body><main>
 <header><p class="kicker">Eleições 2026 · 2º turno</p><h1>2º turno: {html.escape(rotulo(cF))} × {html.escape(rotulo(cL))}, domingo, 25/10</h1></header>
@@ -1390,7 +1396,7 @@ def main():
     if ESTUDO2T_ARQ.exists():
         est = json.loads(ESTUDO2T_ARQ.read_text())
         f2 = est["fatos"]
-        titulo = "Como Lula virou o 2º turno: de onde vieram os votos | Eleições 2026"
+        titulo = "Como Lula (PT) virou o 2º turno: de onde vieram os votos | Eleições 2026"
         desc = (f"Do 1º para o 2º turno, Lula ganhou {fmt(f2['ganho']['L'] / 1e6, 1)} milhões de votos e Flávio "
                 f"{fmt(f2['ganho']['F'] / 1e6, 1)} milhões. Votos dos outros candidatos, brancos e nulos e abstenção, por estado, com dados do TSE.")
         ld = [{"@context": "https://schema.org", "@type": "Article", "headline": titulo[:110], "description": desc, "inLanguage": "pt-BR",

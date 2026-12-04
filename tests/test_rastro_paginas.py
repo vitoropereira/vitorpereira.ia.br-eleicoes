@@ -837,10 +837,17 @@ class TestRedacao(unittest.TestCase):
         for p in Path(raiz).rglob("*"):
             if p.is_file():
                 n += 1
-                baixo = p.read_text(encoding="utf-8").lower()
-                for termo in PROIBIDOS:
-                    self.assertNotIn(termo, baixo, f"{termo} em {p}")
+                m = pg.termo_proibido(p.read_text(encoding="utf-8"))  # mesma regra da produção: LARANJAL e PERMITIDOS passam
+                self.assertIsNone(m, f"{m and m.group()} em {p}")
         return n
+
+    def test_varrer_do_teste_morde(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "a.html").write_text("<p>cidade de Laranjal</p>", encoding="utf-8")
+            self.assertEqual(self.varrer(d), 1)
+            (Path(d) / "b.html").write_text("<p>o laranja do esquema</p>", encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                self.varrer(d)
 
     def test_gerado(self):
         with tempfile.TemporaryDirectory() as d:
@@ -852,6 +859,15 @@ class TestRedacao(unittest.TestCase):
         contas["despesas"]["fornecedores_pj"][0]["nome"] = "LARANJA DISTRIBUIDORA LTDA"
         with self.assertRaisesRegex(ValueError, "proibido"):
             pg.varrer("x", pg.html_eleito(E["2001"], contas, [], FORN["fornecedores"], CFG, BASES))
+
+    def test_achados(self):
+        cpf = "529.982.247-25"
+        svg = '<svg viewBox="0 0 10 10"><path d="M 52998224725 0"/></svg>'
+        self.assertEqual(pg.achados(svg + "<p>ok</p>"), [])  # CPF só na geometria do SVG
+        self.assertEqual(pg.achados(svg + f"<p>{cpf}</p>"), ["CPF 529…"])
+        self.assertEqual(pg.achados("<p>Laranjal</p>"), [])
+        self.assertEqual(pg.achados("<p>laranja</p>"), ["termo 'laranja'"])
+        self.assertEqual(pg.achados("<p>não é prova de irregularidade</p>"), [])
 
     @unittest.skipUnless((RAIZ / "site" / "rastro").exists(), "site/rastro ainda não gerado")
     def test_site(self):

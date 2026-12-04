@@ -112,15 +112,21 @@ def termo_proibido(texto):
     return PROIBIDOS.search(texto)
 
 
+def achados(texto):
+    """Achados que derrubam a página: ['CPF 123…', "termo 'laranja'"]. Fonte única da produção (varrer) e dos testes."""
+    # coordenadas de SVG (d, points, viewBox, transform) formam sequências de 11 dígitos que passam no verificador
+    limpo = ID_MEI.sub(" ", TAG_SVG.sub(lambda t: GEOMETRIA.sub(" ", t.group()), texto))
+    out = [f"CPF {m.group()[:3]}…" for m in RE_CPF_CANDIDATO.finditer(limpo) if cpf_valido(re.sub(r"\D", "", m.group()))]
+    m = termo_proibido(texto)
+    return out + ([f"termo {m.group()!r}"] if m else [])
+
+
 def varrer(nome, texto):
     """Levanta ValueError se o HTML tiver CPF válido ou termo proibido."""
-    # coordenadas de SVG (d, points, viewBox, transform) formam sequências de 11 dígitos que passam no verificador
-    for m in RE_CPF_CANDIDATO.finditer(ID_MEI.sub(" ", TAG_SVG.sub(lambda t: GEOMETRIA.sub(" ", t.group()), texto))):
-        if cpf_valido(re.sub(r"\D", "", m.group())):
-            raise ValueError(f"{nome}: CPF válido no HTML ({m.group()[:3]}…); página não publicada")
-    m = termo_proibido(texto)
-    if m:
-        raise ValueError(f"{nome}: termo proibido {m.group()!r}; página não publicada")
+    for a in achados(texto):
+        if a.startswith("CPF"):
+            raise ValueError(f"{nome}: CPF válido no HTML ({a[4:]}); página não publicada")
+        raise ValueError(f"{nome}: termo proibido {a[6:]}; página não publicada")
 
 
 CSS = """<style>

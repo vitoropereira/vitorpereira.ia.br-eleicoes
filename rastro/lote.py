@@ -5,8 +5,8 @@ idempotência (PR já mergeado com o título do dia: sai com 0 sem fazer nada; g
 branch rastro/lote-AAAA-MM-DD a partir de origin/main -> regenera fila.json -> move os próximos `lote_diario_tamanho` sq
 (que não estão em publicados.json) para publicados.json -> build_site.py -> commit só de publicados.json, fila.json e
 site/ (o build também muda sitemap.xml e llms.txt) -> python3 -m pytest -q (sobre o conteúdo exato do lote) -> push ->
-gh pr create -> gh pr merge --squash se o pytest passou, ou label `bloqueado` (sem merge) se falhou (com RODAR_TESTES = False,
-desde 25/10, o pytest não roda e o merge é direto). O merge é a publicação:
+gh pr create -> gh pr merge --squash se o pytest passou, ou label `bloqueado` (sem merge) se falhou (com RODAR_TESTES = False o
+pytest não roda e o merge é direto; está True desde 12/2026). O merge é a publicação:
 é automático, mas só com os testes (LGPD, redação, isolamento) verdes. Sem rede além de `git`, `gh` e do build. `--dry-run` imprime o lote e os comandos sem gravar nada.
 
 Uso: python3 rastro/lote.py [--dry-run | --conferir]  (--conferir: sai com 1 se o dia terminou sem lote mergeado)
@@ -28,9 +28,9 @@ from rastro import fila as fila_mod  # noqa: E402
 # senão o PR sai sem as páginas novas no sitemap e a árvore fica suja no dia seguinte.
 CAMINHOS_GIT = ["rastro/publicados.json", "rastro/fila.json", "site/"]
 TESTES = ["python3", "-m", "pytest", "-q"]
-# 25/10/2026, decisão do Vitor na noite da apuração: o lote publica sem rodar o pytest (~5 min a menos por publicação).
-# O caminho com testes continua aqui e nos testes; para religar a trava (LGPD, redação, isolamento), volte para True.
-RODAR_TESTES = False
+# Em 25/10/2026, na noite da apuração, o lote passou a publicar sem pytest (~5 min a menos). Voltou a rodar em 12/2026
+# (issue #301): LGPD, redação e isolamento travam o merge de novo. Para desligar de novo, False.
+RODAR_TESTES = True
 ROTULO_BLOQUEADO = "bloqueado"
 
 
